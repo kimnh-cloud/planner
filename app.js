@@ -115,7 +115,7 @@ function onTok(r) {
   if (!google.accounts.oauth2.hasGrantedAllScopes(r, ...SCOPES.split(' '))) { gState = 'err'; gMsg = '권한 화면에서 캘린더 항목을 모두 체크해 주세요.'; render(); syncG(); return; }
   tok = r.access_token; tokExp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
   try { sessionStorage.setItem('planner-gtok', JSON.stringify({ tok, exp: tokExp })); localStorage.setItem('planner-glinked', '1'); } catch (e) {}
-  gState = 'ok'; cals = null; evKey = ''; evAt = 0; render(); syncG(); refresh(true);
+  gState = 'ok'; cals = null; evKey = ''; evAt = 0; render(); syncG(); pushPending().then(() => refresh(true));
 }
 function connect() {
   if (!tc) { toast('구글 로그인을 준비 중이에요. 잠시 후 다시 눌러 주세요.'); return; }
@@ -188,6 +188,19 @@ function gBody(o) {
   return b;
 }
 const noNull = (k, v) => v === null ? undefined : v;
+let pushing = false;
+async function pushPending() {
+  if (pushing || !live()) return; pushing = true; let n = 0;
+  try {
+    for (const [id, t] of Object.entries(S.tasks)) if (t && t.gPending && !t.gcalId) {
+      try { const g = await gCreate({ title: t.title, date: t.date, time: t.time }); if (S.tasks[id]) { S.tasks[id] = { ...S.tasks[id], gcalId: g }; delete S.tasks[id].gPending; n++; } } catch (e) { if (e.message === 'expired') break; }
+    }
+    for (const [id, r] of Object.entries(S.routines)) if (r && r.gPending && !r.gcalId) {
+      try { const g = await gCreate({ title: r.title, date: r.start, time: r.time, days: r.days, end: r.end }); if (S.routines[id]) { S.routines[id] = { ...S.routines[id], gcalId: g }; delete S.routines[id].gPending; n++; } } catch (e) { if (e.message === 'expired') break; }
+    }
+  } finally { pushing = false; }
+  if (n) { commit(); toast(`기다리던 ${n}개를 구글 캘린더에 올렸어요.`); }
+}
 const gCreate = async o => (await api('/calendars/primary/events', { method: 'POST', body: JSON.stringify(gBody(o), noNull) })).id;
 const gPatch = (id, o) => api('/calendars/primary/events/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(gBody(o)) });
 const gDel = id => api('/calendars/primary/events/' + encodeURIComponent(id), { method: 'DELETE' });
@@ -245,7 +258,7 @@ function renderCal() {
 }
 function item(x, kind, color) {
   const on = kind === 'r' ? rDone(x.id, sel) : !!x.done;
-  return `<div class="it${on ? ' on' : ''}" style="--c:${cv(color)}" data-k="${kind}" data-id="${esc(x.id)}"><button type="button" class="chk" aria-pressed="${on}" aria-label="${esc(x.title)} 완료">${SV.check}</button><button type="button" class="ttl">${esc(x.title)}</button><span class="meta">${x.time ? `<b>${esc(x.time)}</b>` : ''}${kind === 'r' ? SV.rep : ''}${x.gcalId ? SV.cal : ''}</span><button type="button" class="idel" aria-label="${esc(x.title)} 삭제" title="${kind === 'r' ? '이 날만 지우기' : '삭제'}">${SV.x}</button></div>`;
+  return `<div class="it${on ? ' on' : ''}" style="--c:${cv(color)}" data-k="${kind}" data-id="${esc(x.id)}"><button type="button" class="chk" aria-pressed="${on}" aria-label="${esc(x.title)} 완료">${SV.check}</button><button type="button" class="ttl">${esc(x.title)}</button><span class="meta">${x.time ? `<b>${esc(x.time)}</b>` : ''}${kind === 'r' ? SV.rep : ''}${x.gcalId ? SV.cal : x.gPending ? `<span class="pend" title="연결되면 구글 캘린더에 올라가요">${SV.cal}</span>` : ''}</span><button type="button" class="idel" aria-label="${esc(x.title)} 삭제" title="${kind === 'r' ? '이 날만 지우기' : '삭제'}">${SV.x}</button></div>`;
 }
 function gSection() {
   if (gState === 'none') return '';
@@ -331,11 +344,11 @@ function syncG() {
   if (!edit) return;
   const src = srcOf(edit), has = !!(src && src.gcalId);
   $('gWrap').hidden = !CID;
-  const can = live() && !has;
-  $('fGcal').checked = has || ($('fGcal').checked && can);
-  $('fGcal').disabled = !can;
-  $('gWrap').classList.toggle('dis', !can);
-  $('gLab').textContent = has ? (live() ? '구글 캘린더와 연결됨 (수정·삭제도 반영돼요)' : '구글 캘린더와 연결됨 (지금은 연결이 끊겨 있어요)') : live() ? '구글 캘린더에도 추가' : '구글 캘린더에 추가하려면 먼저 연결하세요';
+  $('fGcal').disabled = has;
+  if (has) $('fGcal').checked = true;
+  $('gWrap').classList.toggle('dis', false);
+  $('gLab').textContent = has ? (live() ? '구글 캘린더와 연결됨 (수정·삭제도 반영돼요)' : '구글 캘린더와 연결됨 (지금은 연결이 끊겨 있어요)')
+    : live() ? '구글 캘린더에도 추가' : '구글 캘린더에도 추가 (연결하면 자동으로 올라가요)';
   $('gInline').hidden = live() || !tc;
 }
 $('gInline').onclick = connect;
@@ -349,7 +362,7 @@ function openSheet(o) {
   $('fDate').value = o.kind === 'task' ? src.date : sel; $('fDate').disabled = o.kind === 'routine';
   $('fTime').value = (src && src.time) || '';
   chipsDays((src && src.days) || []);
-  $('fGcal').checked = false; syncG();
+  $('fGcal').checked = o.kind === 'new' || !!(src && src.gPending); syncG();
   $('fDel').hidden = o.kind === 'new'; $('fDel').textContent = o.kind === 'routine' ? '이 날부터 그만' : '삭제';
   $('fMove').hidden = o.kind !== 'task'; $('fMsg').textContent = ''; $('fSave').disabled = false;
   $('ov').hidden = false; setTimeout(() => $('fTitle').focus(), 60);
@@ -373,8 +386,12 @@ $('sheet').addEventListener('submit', async e => {
   else if (wds.length) { kind = 'routines'; id = uid('r'); rec = { title, cat, days: wds, time, start: date }; if (o.kind === 'task') removeTask = o.id; }
   else { kind = 'tasks'; id = o.kind === 'task' ? o.id : uid('t'); rec = { ...(old || {}), title, cat, date, time, done: !!(old && old.done), order: (old && old.order) || Date.now() }; }
 
+  delete rec.gPending;
   if (CID && (wantG || oldG)) {
-    if (!live()) { if (oldG) toast('구글 캘린더에는 반영되지 않았어요 (연결 끊김).'); }
+    if (!live()) {
+      if (oldG) toast('구글 캘린더에는 반영되지 않았어요 (연결 끊김).');
+      else { rec.gPending = true; toast('구글 캘린더에 연결하면 자동으로 올라가요.'); }
+    }
     else {
       $('fSave').disabled = true; $('fMsg').textContent = '구글 캘린더에 반영하는 중…';
       const gData = { title, date: kind === 'routines' ? rec.start : date, time, days: kind === 'routines' ? wds : null, end: kind === 'routines' ? rec.end : null };
@@ -382,8 +399,9 @@ $('sheet').addEventListener('submit', async e => {
         if (removeTask && oldG) { await gDel(oldG); rec.gcalId = await gCreate(gData); }
         else if (oldG) { await gPatch(oldG, gData); rec.gcalId = oldG; }
         else if (wantG) rec.gcalId = await gCreate(gData);
+        delete rec.gPending;
         refresh(true);
-      } catch (err) { console.warn(err); toast('구글 캘린더에 반영하지 못했어요. 할 일은 저장했어요.'); }
+      } catch (err) { console.warn(err); if (wantG && !rec.gcalId) rec.gPending = true; toast('구글 캘린더에 아직 못 올렸어요. 다음에 연결되면 다시 올려요.'); }
     }
   }
   if (removeTask) delete S.tasks[removeTask];
@@ -486,7 +504,7 @@ WIDE.addEventListener('change', () => { mode = WIDE.matches ? 'month' : 'week'; 
 load();
 render();
 loadGIS();
-if (live()) refresh(true);
+if (live()) pushPending().then(() => refresh(true));
 setInterval(() => { const t = ds(new Date()); if (t !== TODAY) { if (sel === TODAY) sel = t; TODAY = t; render(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
 })();
