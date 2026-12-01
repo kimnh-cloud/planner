@@ -3,5 +3,5 @@
 // 예: googleClientId: '1234567890-abcdefg.apps.googleusercontent.com'
 // 비워 두면 구글 캘린더 없이 할 일·루틴 기능만 동작해요.
 window.PLANNER_CONFIG = {
-  googleClientId: ''
+  googleClientId: '1007669487486-2gccn3f5r9a7sbq296rf6ah7nnl4nt6m.apps.googleusercontent.com'
 };

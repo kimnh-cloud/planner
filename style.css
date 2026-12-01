@@ -122,19 +122,19 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 :root{--panel:light-dark(#f7f7f4,#181817)}
 html,body{height:100%}
 body{overflow:hidden}
-.app{max-width:none;height:100%;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(400px,1fr)}
+.app{max-width:none;height:100%;margin:0;padding:0;display:grid;grid-template-columns:clamp(440px,36vw,560px) minmax(0,1fr)}
 .side{display:flex;flex-direction:column;height:100%;padding:clamp(20px,3.2vh,36px) clamp(24px,3vw,48px) clamp(16px,2.4vh,28px)}
 .nav{margin-bottom:clamp(8px,1.6vh,18px)}
-.range{font-size:clamp(24px,2.1vw,32px)}
+.range{font-size:clamp(22px,1.8vw,27px)}
 #modeBtn{display:none}
-.cal.month{flex:1;margin:0;row-gap:4px;column-gap:4px;grid-template-rows:auto repeat(var(--rows,5),minmax(0,1fr))}
-.month .wh{font-size:14px;padding-bottom:6px}
-.month .day{justify-content:center;gap:clamp(4px,.8vh,10px);padding:4px 0;border-radius:18px;transition:background .15s}
+.cal.month{flex:none;margin:0;row-gap:2px;column-gap:2px;grid-template-rows:auto repeat(var(--rows,5),clamp(60px,9vh,80px))}
+.month .wh{font-size:13px;padding-bottom:4px}
+.month .day{justify-content:center;gap:4px;padding:2px 0;border-radius:14px;transition:background .15s}
 .month .day:hover{background:var(--soft)}
-.month .ring{width:clamp(36px,7.6vh,76px);height:clamp(36px,7.6vh,76px)}
-.month .ring i{font-size:clamp(12px,1.5vh,16px)}
-.month .num{font-size:clamp(14px,1.8vh,18px);width:clamp(26px,3.6vh,36px);height:clamp(26px,3.6vh,36px)}
-.month .dot{top:8px;right:12px}
+.month .ring{width:clamp(28px,4vh,36px);height:clamp(28px,4vh,36px)}
+.month .ring i{font-size:12px}
+.month .num{font-size:14px;width:26px;height:26px}
+.month .dot{top:4px;right:calc(50% - 24px)}
 #list{height:100%;overflow:auto;padding:clamp(24px,3.6vh,40px) clamp(24px,2.6vw,44px) 48px;background:var(--panel);border-left:1px solid var(--line)}
 .dhead h2{font-size:clamp(24px,2vw,30px)}
 .ttl{font-size:19px}
