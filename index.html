@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<title>Planner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="nav">
+      <button class="range" id="range" type="button" title="오늘로 이동"></button>
+      <button class="circ" id="modeBtn" type="button" aria-label="주/월 보기 전환">주</button>
+      <button class="circ" id="prev" type="button" aria-label="이전"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="circ" id="next" type="button" aria-label="다음"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="circ" id="menuBtn" type="button" aria-label="설정"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    </div>
+    <div id="cal" class="cal"></div>
+  </aside>
+  <main id="list" aria-live="polite"></main>
+</div>
+
+<!-- 할 일 / 루틴 -->
+<div class="ov" id="ov" hidden>
+  <form class="sheet" id="sheet" autocomplete="off">
+    <div class="grab"></div>
+    <h3 id="sTitle">할 일 추가</h3>
+    <input class="fin" id="fTitle" placeholder="무엇을 할까요?" maxlength="80">
+    <div class="row"><span class="lab">카테고리</span><div class="chips" id="fCats"></div></div>
+    <div class="row two">
+      <label for="fDate">날짜<input type="date" id="fDate"></label>
+      <label for="fTime">시간 (선택)<input type="time" id="fTime"></label>
+    </div>
+    <div class="row"><span class="lab">반복 요일 (고르지 않으면 한 번만)</span><div class="chips days" id="fDays"></div></div>
+    <div class="sw" id="gWrap"><label class="swl"><input type="checkbox" id="fGcal"><span id="gLab">구글 캘린더에도 추가</span></label><button type="button" class="btn sm" id="gInline" hidden>연결</button></div>
+    <p class="msg" id="fMsg"></p>
+    <div class="acts">
+      <button class="btn danger" type="button" id="fDel">삭제</button>
+      <button class="btn" type="button" id="fMove">내일로</button>
+      <span class="sp"></span>
+      <button class="btn" type="button" id="fCancel">취소</button>
+      <button class="btn pri" type="submit" id="fSave">저장</button>
+    </div>
+  </form>
+</div>
+
+<!-- 카테고리 -->
+<div class="ov" id="cov" hidden>
+  <form class="sheet" id="csheet" autocomplete="off">
+    <div class="grab"></div>
+    <h3 id="cTitle">새 카테고리</h3>
+    <input class="fin" id="cName" placeholder="예: 공부, 운동, 약속" maxlength="20">
+    <div class="row"><span class="lab">색상</span><div class="sws" id="cSw"></div></div>
+    <div class="row"><span class="lab">미리보기</span><div class="pill demo" id="cPrev"><span class="pname" id="cPrevName">카테고리</span><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></div></div>
+    <p class="msg" id="cMsg"></p>
+    <div class="acts">
+      <button class="btn danger" type="button" id="cDel">삭제</button>
+      <button class="mini" type="button" id="cUp" aria-label="위로">↑</button>
+      <button class="mini" type="button" id="cDown" aria-label="아래로">↓</button>
+      <span class="sp"></span>
+      <button class="btn" type="button" id="cCancel">취소</button>
+      <button class="btn pri" type="submit">저장</button>
+    </div>
+  </form>
+</div>
+
+<!-- 설정 -->
+<div class="ov" id="mov" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>설정</h3>
+    <section class="set" id="gSet">
+      <b>구글 캘린더</b>
+      <p class="msg" id="gStat"></p>
+      <button class="btn" type="button" id="gBtn">연결하기</button>
+    </section>
+    <section class="set">
+      <b>데이터</b>
+      <p class="msg">할 일과 카테고리는 이 브라우저에 저장돼요. 다른 기기로 옮길 땐 백업 파일을 저장해서 불러오세요.</p>
+      <div class="acts">
+        <button class="btn" type="button" id="expBtn">백업 파일 저장</button>
+        <label class="btn" for="impFile">백업 불러오기</label>
+        <input type="file" id="impFile" accept="application/json,.json" hidden>
+      </div>
+      <p class="msg" id="impMsg"></p>
+      <button class="btn pri" type="button" id="impOk" hidden>불러와서 덮어쓰기</button>
+    </section>
+    <div class="acts"><span class="sp"></span><button class="btn" type="button" id="mClose">닫기</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button type="button" id="tUndo" hidden>되돌리기</button></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
