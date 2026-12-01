@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,7 +24,6 @@
       <button class="circ" id="modeBtn" type="button" aria-label="주/월 보기 전환">주</button>
       <button class="circ" id="prev" type="button" aria-label="이전"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="circ" id="next" type="button" aria-label="다음"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button class="circ" id="menuBtn" type="button" aria-label="설정"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
     <div id="cal" class="cal"></div>
   </aside>
@@ -72,36 +72,6 @@
       <button class="btn pri" type="submit">저장</button>
     </div>
   </form>
-</div>
-
-<!-- 설정 -->
-<div class="ov" id="mov" hidden>
-  <div class="sheet">
-    <div class="grab"></div>
-    <h3>설정</h3>
-    <section class="set">
-      <b>글씨체</b>
-      <p class="msg">눌러 보면 바로 바뀌어요. 마음에 드는 걸로 두면 다음에도 그대로 열려요.</p>
-      <div class="fonts" id="fontList"></div>
-    </section>
-    <section class="set" id="gSet">
-      <b>구글 캘린더</b>
-      <p class="msg" id="gStat"></p>
-      <button class="btn" type="button" id="gBtn">연결하기</button>
-    </section>
-    <section class="set">
-      <b>데이터</b>
-      <p class="msg">할 일과 카테고리는 이 브라우저에 저장돼요. 다른 기기로 옮길 땐 백업 파일을 저장해서 불러오세요.</p>
-      <div class="acts">
-        <button class="btn" type="button" id="expBtn">백업 파일 저장</button>
-        <label class="btn" for="impFile">백업 불러오기</label>
-        <input type="file" id="impFile" accept="application/json,.json" hidden>
-      </div>
-      <p class="msg" id="impMsg"></p>
-      <button class="btn pri" type="button" id="impOk" hidden>불러와서 덮어쓰기</button>
-    </section>
-    <div class="acts"><span class="sp"></span><button class="btn" type="button" id="mClose">닫기</button></div>
-  </div>
 </div>
 
 <div class="toast" id="toast" hidden><span id="tMsg"></span><button type="button" id="tUndo" hidden>되돌리기</button></div>

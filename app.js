@@ -13,6 +13,7 @@ const BY = ['SU','MO','TU','WE','TH','FR','SA'];
 const SV = {
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   done:'<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="rgb(0 0 0 / .28)" stroke-width="5"/><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
@@ -68,7 +69,7 @@ let TODAY = ds(new Date());
 let sel = TODAY;
 const WIDE = matchMedia('(min-width:920px)');
 let mode = WIDE.matches ? 'month' : 'week';
-let edit = null, cedit = null, undo = null, importData = null;
+let edit = null, cedit = null, undo = null;
 
 function rangeDates() {
   if (mode === 'week') { const m = monOf(sel); return Array.from({ length: 7 }, (_, i) => add(m, i)); }
@@ -252,7 +253,7 @@ function gSection() {
     const evs = eventsOn(sel);
     body = !evAt ? '<p class="empty">구글 캘린더 불러오는 중…</p>'
       : evs.length ? evs.map(e => `<div class="ev${e.holiday ? ' hol' : ''}"><span class="tm">${e.allDay ? '하루 종일' : esc(e.time)}</span><span class="et">${esc(e.title)}</span>${/^https:\/\//.test(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">열기</a>` : ''}</div>`).join('')
-      : '<p class="empty">이 날은 구글 캘린더 일정이 없어요.</p>';
+      : '<p class="empty">일정이 없어요.</p>';
   } else {
     const txt = gState === 'off' ? '구글 캘린더 일정을 함께 볼 수 있어요.' : gState === 'expired' ? '연결 시간이 지났어요. 한 번만 다시 눌러 주세요.' : gMsg;
     const btn = gState === 'err' && live() ? '다시 시도' : gState === 'off' ? '연결하기' : '다시 연결';
@@ -267,7 +268,7 @@ function renderList() {
   h += gSection();
   for (const c of S.cats) {
     const its = [...r.filter(x => x.cat === c.id).map(x => item(x, 'r', c.color)), ...t.filter(x => x.cat === c.id).map(x => item(x, 't', c.color))];
-    h += `<section class="grp"><div class="pill" style="--c:${cv(c.color)}"><button type="button" class="pname" data-cedit="${esc(c.id)}" title="카테고리 수정">${esc(c.name)}</button><button type="button" class="plus" data-add="${esc(c.id)}" aria-label="${esc(c.name)}에 할 일 추가">${SV.plus}</button></div>${its.join('')}</section>`;
+    h += `<section class="grp"><div class="ghead"><div class="pill" style="--c:${cv(c.color)}"><button type="button" class="pname" data-cedit="${esc(c.id)}" title="이름·색 바꾸기">${esc(c.name)}</button><button type="button" class="plus" data-add="${esc(c.id)}" aria-label="${esc(c.name)}에 할 일 추가">${SV.plus}</button></div><button type="button" class="cdel" data-cdel="${esc(c.id)}" aria-label="${esc(c.name)} 카테고리 삭제" title="카테고리 삭제">${SV.trash}</button></div>${its.join('')}</section>`;
   }
   const orphan = [...r.filter(x => !known.has(x.cat)).map(x => item(x, 'r', '#85857f')), ...t.filter(x => !known.has(x.cat)).map(x => item(x, 't', '#85857f'))];
   if (orphan.length) h += `<section class="grp"><div class="pill" style="--c:var(--mut)"><span class="pname">기타</span></div>${orphan.join('')}</section>`;
@@ -288,8 +289,8 @@ function shift(n) {
   render(); refresh(false);
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { for (const id of ['ov', 'cov', 'mov']) if (!$(id).hidden) closeOv(id); return; }
-  if (e.target.closest('input,textarea') || !['ov', 'cov', 'mov'].every(id => $(id).hidden)) return;
+  if (e.key === 'Escape') { for (const id of ['ov', 'cov']) if (!$(id).hidden) closeOv(id); return; }
+  if (e.target.closest('input,textarea') || !['ov', 'cov'].every(id => $(id).hidden)) return;
   if (e.key === 'ArrowLeft') { sel = add(sel, -1); render(); refresh(false); }
   if (e.key === 'ArrowRight') { sel = add(sel, 1); render(); refresh(false); }
 });
@@ -298,6 +299,7 @@ document.addEventListener('keydown', e => {
 $('list').addEventListener('click', e => {
   const g = e.target.closest('[data-g]'); if (g) { if (g.dataset.g === 'retry') refresh(true); else connect(); return; }
   if (e.target.closest('[data-newcat]')) { openCat(null); return; }
+  const cd = e.target.closest('[data-cdel]'); if (cd) { deleteCat(cd.dataset.cdel); return; }
   const ce = e.target.closest('[data-cedit]'); if (ce) { openCat(ce.dataset.cedit); return; }
   const ad = e.target.closest('[data-add]'); if (ad) { openSheet({ kind: 'new', cat: ad.dataset.add }); return; }
   const it = e.target.closest('.it'); if (!it) return;
@@ -312,7 +314,7 @@ $('list').addEventListener('click', e => {
 
 /* ================= 할 일 시트 ================= */
 function closeOv(id) { $(id).hidden = true; if (id === 'ov') edit = null; if (id === 'cov') cedit = null; }
-for (const id of ['ov', 'cov', 'mov']) $(id).addEventListener('click', e => { if (e.target === $(id)) closeOv(id); });
+for (const id of ['ov', 'cov']) $(id).addEventListener('click', e => { if (e.target === $(id)) closeOv(id); });
 function chipsCats(active) { $('fCats').innerHTML = S.cats.map(c => `<button type="button" class="chip" style="--c:${cv(c.color)}" data-c="${esc(c.id)}" aria-pressed="${c.id === active}">${esc(c.name)}</button>`).join(''); }
 function chipsDays(on) { $('fDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(i => `<button type="button" class="chip" data-w="${i}" aria-pressed="${on.includes(i)}" style="${i === 6 ? '--c:var(--blue)' : i === 0 ? '--c:var(--red)' : ''}">${WD[i]}</button>`).join(''); }
 $('fCats').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; for (const x of $('fCats').children) x.setAttribute('aria-pressed', x === b); };
@@ -449,83 +451,22 @@ function moveCat(n) {
 }
 $('cUp').onclick = () => moveCat(-1);
 $('cDown').onclick = () => moveCat(1);
-$('cDel').onclick = () => {
-  if (!cedit || !cedit.id) return; const i = S.cats.findIndex(x => x.id === cedit.id); if (i < 0) return;
-  const gone = S.cats[i]; S.cats.splice(i, 1); closeOv('cov'); commit();
-  toast(`‘${gone.name}’을 지웠어요. 안의 할 일은 ‘기타’로 옮겨져요.`, () => { S.cats.splice(Math.min(i, S.cats.length), 0, gone); commit(); });
-};
-
-/* ================= 설정 시트 ================= */
-function drawMenu() {
-  $('gSet').hidden = false;
-  if (!CID) { $('gStat').textContent = '아직 설정 전이에요. config.js에 구글 OAuth Client ID를 넣으면 연결할 수 있어요 (README 참고).'; $('gBtn').hidden = true; return; }
-  $('gBtn').hidden = false;
-  $('gStat').textContent = live() ? '연결됨. 일정은 5분마다 새로 불러와요.' : gState === 'err' ? gMsg : '연결되어 있지 않아요.';
-  $('gBtn').textContent = live() ? '연결 해제' : '연결하기';
+function deleteCat(id) {
+  const i = S.cats.findIndex(x => x.id === id); if (i < 0) return;
+  const gone = S.cats[i]; S.cats.splice(i, 1); commit();
+  toast(`‘${gone.name}’ 카테고리를 지웠어요. 안에 있던 할 일은 ‘기타’로 옮겨져요.`, () => { S.cats.splice(Math.min(i, S.cats.length), 0, gone); commit(); });
 }
-$('menuBtn').onclick = () => { drawMenu(); drawFonts(); $('impMsg').textContent = ''; $('impOk').hidden = true; importData = null; $('mov').hidden = false; };
-$('mClose').onclick = () => closeOv('mov');
-$('gBtn').onclick = () => { if (live()) disconnect(); else connect(); drawMenu(); };
-$('expBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify({ app: 'planner', version: 1, exportedAt: new Date().toISOString(), ...S }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `planner-backup-${TODAY}.json`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast('백업 파일을 저장했어요.');
-};
-$('impFile').addEventListener('change', async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const j = JSON.parse(await f.text()); const n = norm(j);
-    if (!n.cats.length && !Object.keys(n.tasks).length && !Object.keys(n.routines).length) throw new Error('empty');
-    importData = n;
-    $('impMsg').textContent = `카테고리 ${n.cats.length}개, 할 일 ${Object.keys(n.tasks).length}개, 루틴 ${Object.keys(n.routines).length}개가 있어요. 불러오면 지금 데이터는 이 파일로 바뀌어요.`;
-    $('impOk').hidden = false;
-  } catch (err) { importData = null; $('impOk').hidden = true; $('impMsg').textContent = '이 파일은 불러올 수 없어요. 이 사이트에서 저장한 백업 파일인지 확인해 주세요.'; }
-});
-$('impOk').onclick = () => { if (!importData) return; S = importData; importData = null; closeOv('mov'); commit(); toast('백업을 불러왔어요.'); };
+$('cDel').onclick = () => { if (!cedit || !cedit.id) return; const id = cedit.id; closeOv('cov'); deleteCat(id); };
 
 /* ================= 알림 ================= */
 let tt = null;
 function toast(msg, fn) {
   $('tMsg').textContent = msg; undo = fn || null; $('tUndo').hidden = !fn; $('toast').hidden = false;
-  clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; undo = null; }, 5000);
+  clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; undo = null; }, 7000);
 }
 $('tUndo').onclick = () => { const f = undo; undo = null; $('toast').hidden = true; if (f) f(); };
 
-/* ================= 글씨체 ================= */
-const FONTS = [
-  { id: 'nanum', name: '나눔고딕', desc: '익숙한 둥근 고딕', family: '"Nanum Gothic"', g: 'Nanum+Gothic:wght@400;700;800' },
-  { id: 'pretendard', name: 'Pretendard', desc: '깔끔한 고딕', family: '"Pretendard Variable", Pretendard', css: 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css' },
-  { id: 'noto', name: 'Noto Sans KR', desc: '반듯하고 무난한 고딕', family: '"Noto Sans KR"', g: 'Noto+Sans+KR:wght@400;500;700' },
-  { id: 'plex', name: 'IBM Plex Sans KR', desc: '살짝 단단한 느낌', family: '"IBM Plex Sans KR"', g: 'IBM+Plex+Sans+KR:wght@400;500;600;700' },
-  { id: 'gowun', name: '고운돋움', desc: '부드럽고 다정한 느낌', family: '"Gowun Dodum"', g: 'Gowun+Dodum' },
-  { id: 'jua', name: '주아', desc: '동글동글 귀여운 느낌', family: '"Jua"', g: 'Jua' },
-  { id: 'gaegu', name: '개구', desc: '손글씨 다이어리 느낌', family: '"Gaegu"', g: 'Gaegu:wght@400;700' },
-  { id: 'batang', name: '고운바탕', desc: '단정한 명조체', family: '"Gowun Batang"', g: 'Gowun+Batang:wght@400;700' }
-];
-const loadedFonts = new Set();
-function loadFont(f) {
-  if (loadedFonts.has(f.id)) return; loadedFonts.add(f.id);
-  const l = document.createElement('link'); l.rel = 'stylesheet';
-  l.href = f.css || `https://fonts.googleapis.com/css2?family=${f.g}&display=swap`;
-  document.head.appendChild(l);
-}
-function applyFont(id, save) {
-  const f = FONTS.find(x => x.id === id) || FONTS.find(x => x.id === 'nanum');
-  loadFont(f);
-  document.documentElement.style.setProperty('--font', f.family + ', system-ui, -apple-system, sans-serif');
-  if (save) try { localStorage.setItem('planner-font-v2', f.id); } catch (e) {}
-  for (const b of $('fontList').querySelectorAll('[data-font]')) b.setAttribute('aria-pressed', b.dataset.font === f.id);
-}
-function drawFonts() {
-  FONTS.forEach(loadFont);
-  let cur = 'nanum'; try { cur = localStorage.getItem('planner-font-v2') || cur; } catch (e) {}
-  $('fontList').innerHTML = FONTS.map(f => `<button type="button" class="fbtn" data-font="${f.id}" aria-pressed="${f.id === cur}" style="font-family:${f.family.replace(/"/g, "'")},sans-serif"><b>${f.name}</b><span>오늘 할 일 · 12월 1일</span><small>${f.desc}</small></button>`).join('');
-}
-$('fontList').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if (b) applyFont(b.dataset.font, true); });
-
 /* ================= 시작 ================= */
-(() => { let cur = 'nanum'; try { cur = localStorage.getItem('planner-font-v2') || cur; } catch (e) {} applyFont(cur); })();
 WIDE.addEventListener('change', () => { mode = WIDE.matches ? 'month' : 'week'; render(); refresh(false); });
 load();
 render();
