@@ -3,6 +3,7 @@
 날마다 할 일과 루틴을 카테고리별로 체크하는 웹사이트예요. 구글 캘린더 일정도 같은 화면에서 볼 수 있어요.
 
 - 주간·월간 달력: 날짜마다 진행 링이 있고, 다 끝내면 체크 표시로 바뀌어요
+- 할 일 옆 ×로 하나씩 삭제 (반복 루틴은 그날만 지워져요), 완료한 항목은 카테고리 안에서 맨 위로 올라가요
 - 카테고리는 직접 만들어요: 이름을 입력하고 색은 팔레트나 색상 선택기로 골라요. 이름을 누르면 수정, 휴지통 아이콘으로 삭제(되돌리기 가능)
 - 다 끝낸 날은 끝낸 할 일의 카테고리 색 비율대로 달력 동그라미가 채워져요
 - 할 일: 날짜, 시간(선택), 내일로 미루기, 삭제 후 되돌리기
@@ -17,8 +18,9 @@
 1. GitHub에 로그인 → 오른쪽 위 **+** → **New repository**
 2. Repository name에 `planner` 입력 → **Public** 선택 → **Create repository**
 3. 새 저장소 화면에서 **uploading an existing file** 클릭
-4. 압축을 푼 폴더 안의 파일을 **모두** 끌어다 놓기
-   `index.html` `style.css` `app.js` `config.js` `manifest.webmanifest` `icon.svg` `icon-192.png` `icon-512.png` `README.md`
+4. 압축을 푼 `planner` 폴더 **안의 내용 전부**(파일 + `fonts` 폴더)를 선택해서 끌어다 놓기
+   `fonts/` `index.html` `style.css` `app.js` `config.js` `manifest.webmanifest` `icon.svg` `icon-192.png` `icon-512.png` `README.md`
+   - `fonts` 폴더는 **폴더째** 끌어다 놓아야 글꼴이 적용돼요 (파일만 따로 올리면 안 돼요)
 5. 아래 **Commit changes** 클릭
 6. 저장소의 **Settings** → 왼쪽 **Pages**
    - Source: **Deploy from a branch**
@@ -88,7 +90,8 @@ python3 -m http.server 8000
 | 파일 | 역할 |
 | --- | --- |
 | `index.html` | 화면 구조 |
-| `style.css` | 디자인 (나눔고딕, 라이트·다크 모드 자동) |
+| `style.css` | 디자인 (나눔휴먼, 라이트·다크 모드 자동) |
+| `fonts/` | 나눔휴먼 글꼴 파일 (woff) |
 | `app.js` | 기능: 달력, 할 일, 루틴, 카테고리, 구글 캘린더 |
 | `config.js` | 구글 OAuth 클라이언트 ID 설정 |
 | `manifest.webmanifest`, `icon*` | 홈 화면에 추가할 때 쓰는 앱 이름과 아이콘 |

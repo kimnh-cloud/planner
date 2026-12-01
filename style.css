@@ -4,12 +4,18 @@
    COLOUR pure white / near-black ink; every category carries the colour you pick
    TYPE IBM Plex Sans KR in four weights
    LAYOUT phone: one column; desktop: calendar on the left (sticky), the day's list on the right */
+@font-face{font-family:"NanumHuman";src:url("fonts/NanumHumanEL.woff") format("woff");font-weight:200;font-style:normal;font-display:swap}
+@font-face{font-family:"NanumHuman";src:url("fonts/NanumHumanLight.woff") format("woff");font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:"NanumHuman";src:url("fonts/NanumHumanRegular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"NanumHuman";src:url("fonts/NanumHumanBold.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"NanumHuman";src:url("fonts/NanumHumanEB.woff") format("woff");font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:"NanumHuman";src:url("fonts/NanumHumanHeavy.woff") format("woff");font-weight:900;font-style:normal;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121211);--ink:light-dark(#151515,#f1f1ee);--soft:light-dark(#f2f2ef,#1f1f1d);--line:light-dark(#e6e6e2,#2c2c29);--mut:light-dark(#7d7d77,#94948e);--blue:light-dark(#2f6bff,#6f9bff);--red:light-dark(#e5484d,#ff6b6f)}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#151515;--soft:#f2f2ef;--line:#e6e6e2;--mut:#7d7d77;--blue:#2f6bff;--red:#e5484d}@media(prefers-color-scheme:dark){:root{--bg:#121211;--ink:#f1f1ee;--soft:#1f1f1d;--line:#2c2c29;--mut:#94948e;--blue:#6f9bff;--red:#ff6b6f}}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Nanum Gothic",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "NanumHuman","Nanum Gothic",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{outline:2px solid var(--blue);outline-offset:2px;border-radius:10px}
@@ -38,7 +44,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 .month .day{padding:2px 0 4px}
 .month .ring{width:30px;height:30px}
 .month .ring i{font-size:11px}
-.month .num{font-size:15px;width:30px;height:30px}
+.month .num{font-size:16px;width:32px;height:32px}
 .month .dot{top:2px;right:calc(50% - 20px)}
 .dhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 8px}
 .dhead h2{margin:0;font-size:22px;letter-spacing:-.01em;line-height:1.2}
@@ -67,6 +73,11 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 .on .ttl{color:var(--ink)}
 .meta{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;white-space:nowrap}
 .meta svg{width:15px;height:15px}
+.idel{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--mut);flex:none;opacity:.3;transition:opacity .15s,background .15s}
+.idel svg{width:16px;height:16px}
+.it:hover .idel,.idel:focus-visible{opacity:1}
+.idel:hover{background:var(--soft);color:var(--red)}
+@media(hover:none){.idel{opacity:.55}}
 .ev{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--line)}
 .ev:last-child{border-bottom:0}
 .ev .tm{font-size:14px;font-weight:700;white-space:nowrap;min-width:4.2em}
@@ -122,17 +133,17 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 :root{--panel:light-dark(#f7f7f4,#181817)}
 html,body{height:100%}
 body{overflow:hidden}
-.app{max-width:none;height:100%;margin:0;padding:0;display:grid;grid-template-columns:clamp(500px,42vw,660px) minmax(0,1fr)}
+.app{max-width:none;height:100%;margin:0;padding:0;display:grid;grid-template-columns:clamp(540px,46vw,740px) minmax(0,1fr)}
 .side{display:flex;flex-direction:column;height:100%;padding:clamp(20px,3.2vh,36px) clamp(24px,3vw,48px) clamp(16px,2.4vh,28px)}
 .nav{margin-bottom:clamp(8px,1.6vh,18px)}
 .range{font-size:clamp(24px,2vw,30px)}
 #modeBtn{display:none}
-.cal.month{flex:none;margin:0;row-gap:2px;column-gap:2px;grid-template-rows:auto repeat(var(--rows,5),clamp(70px,11vh,100px))}
-.month .wh{font-size:13px;padding-bottom:4px}
+.cal.month{flex:none;margin:0;row-gap:2px;column-gap:2px;grid-template-rows:auto repeat(var(--rows,5),clamp(76px,12.6vh,116px))}
+.month .wh{font-size:14px;padding-bottom:6px}
 .month .day{justify-content:center;gap:4px;padding:2px 0;border-radius:14px;transition:background .15s}
 .month .day:hover{background:var(--soft)}
-.month .ring{width:clamp(34px,5.2vh,46px);height:clamp(34px,5.2vh,46px)}
-.month .ring i{font-size:13px}
+.month .ring{width:clamp(38px,6.2vh,56px);height:clamp(38px,6.2vh,56px)}
+.month .ring i{font-size:14px}
 .month .num{font-size:14px;width:26px;height:26px}
 .month .dot{top:4px;right:calc(50% - 24px)}
 #list{height:100%;overflow:auto;padding:clamp(24px,3.6vh,40px) clamp(24px,3vw,56px) 48px;border-left:1px solid var(--line)}

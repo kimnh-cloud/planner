@@ -14,6 +14,7 @@ const SV = {
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   done:'<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="rgb(0 0 0 / .28)" stroke-width="5"/><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3"/></svg>',
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
@@ -55,7 +56,7 @@ function tasksOn(d) {
 }
 function routinesOn(d) {
   const w = pd(d).getDay();
-  return Object.entries(S.routines).filter(([, r]) => r && Array.isArray(r.days) && r.days.includes(w) && (!r.start || r.start <= d) && (!r.end || d <= r.end))
+  return Object.entries(S.routines).filter(([, r]) => r && Array.isArray(r.days) && r.days.includes(w) && (!r.start || r.start <= d) && (!r.end || d <= r.end) && !(Array.isArray(r.skip) && r.skip.includes(d)))
     .map(([id, r]) => ({ id, ...r })).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
 }
 const rDone = (rid, d) => !!(obj(obj(S.days[d]).r))[rid];
@@ -244,7 +245,7 @@ function renderCal() {
 }
 function item(x, kind, color) {
   const on = kind === 'r' ? rDone(x.id, sel) : !!x.done;
-  return `<div class="it${on ? ' on' : ''}" style="--c:${cv(color)}" data-k="${kind}" data-id="${esc(x.id)}"><button type="button" class="chk" aria-pressed="${on}" aria-label="${esc(x.title)} 완료">${SV.check}</button><button type="button" class="ttl">${esc(x.title)}</button><span class="meta">${x.time ? `<b>${esc(x.time)}</b>` : ''}${kind === 'r' ? SV.rep : ''}${x.gcalId ? SV.cal : ''}</span></div>`;
+  return `<div class="it${on ? ' on' : ''}" style="--c:${cv(color)}" data-k="${kind}" data-id="${esc(x.id)}"><button type="button" class="chk" aria-pressed="${on}" aria-label="${esc(x.title)} 완료">${SV.check}</button><button type="button" class="ttl">${esc(x.title)}</button><span class="meta">${x.time ? `<b>${esc(x.time)}</b>` : ''}${kind === 'r' ? SV.rep : ''}${x.gcalId ? SV.cal : ''}</span><button type="button" class="idel" aria-label="${esc(x.title)} 삭제" title="${kind === 'r' ? '이 날만 지우기' : '삭제'}">${SV.x}</button></div>`;
 }
 function gSection() {
   if (gState === 'none') return '';
@@ -261,16 +262,21 @@ function gSection() {
   }
   return `<section class="grp"><div class="gpill">${SV.cal}<span>구글 캘린더</span></div>${body}</section>`;
 }
+/* 완료한 항목이 카테고리 안에서 맨 위로 와요 (나머지 순서는 그대로) */
+function ordered(rs, ts, color) {
+  const all = [...rs.map(x => ({ x, k: 'r', on: rDone(x.id, sel) })), ...ts.map(x => ({ x, k: 't', on: !!x.done }))];
+  return [...all.filter(a => a.on), ...all.filter(a => !a.on)].map(a => item(a.x, a.k, color));
+}
 function renderList() {
   const d = pd(sel), { total, done } = stats(sel);
   const t = tasksOn(sel), r = routinesOn(sel), known = new Set(S.cats.map(c => c.id));
   let h = `<div class="dhead"><h2>${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</h2><span>${total ? `${total}개 중 ${done}개 완료` : '할 일 없음'}</span></div><div class="bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>`;
   h += gSection();
   for (const c of S.cats) {
-    const its = [...r.filter(x => x.cat === c.id).map(x => item(x, 'r', c.color)), ...t.filter(x => x.cat === c.id).map(x => item(x, 't', c.color))];
+    const its = ordered(r.filter(x => x.cat === c.id), t.filter(x => x.cat === c.id), c.color);
     h += `<section class="grp"><div class="ghead"><div class="pill" style="--c:${cv(c.color)}"><button type="button" class="pname" data-cedit="${esc(c.id)}" title="이름·색 바꾸기">${esc(c.name)}</button><button type="button" class="plus" data-add="${esc(c.id)}" aria-label="${esc(c.name)}에 할 일 추가">${SV.plus}</button></div><button type="button" class="cdel" data-cdel="${esc(c.id)}" aria-label="${esc(c.name)} 카테고리 삭제" title="카테고리 삭제">${SV.trash}</button></div>${its.join('')}</section>`;
   }
-  const orphan = [...r.filter(x => !known.has(x.cat)).map(x => item(x, 'r', '#85857f')), ...t.filter(x => !known.has(x.cat)).map(x => item(x, 't', '#85857f'))];
+  const orphan = ordered(r.filter(x => !known.has(x.cat)), t.filter(x => !known.has(x.cat)), '#85857f');
   if (orphan.length) h += `<section class="grp"><div class="pill" style="--c:var(--mut)"><span class="pname">기타</span></div>${orphan.join('')}</section>`;
   h += `<button type="button" class="newcat" data-newcat="1">+ 카테고리 만들기</button>`;
   $('list').innerHTML = h;
@@ -304,6 +310,7 @@ $('list').addEventListener('click', e => {
   const ad = e.target.closest('[data-add]'); if (ad) { openSheet({ kind: 'new', cat: ad.dataset.add }); return; }
   const it = e.target.closest('.it'); if (!it) return;
   const id = it.dataset.id, k = it.dataset.k;
+  if (e.target.closest('.idel')) { if (k === 't') deleteTask(id); else skipRoutine(id, sel); return; }
   if (e.target.closest('.chk')) {
     if (k === 't') { const t = S.tasks[id]; if (t) { S.tasks[id] = { ...t, done: !t.done }; commit(); } }
     else { const cur = obj(S.days[sel]), r = { ...obj(cur.r) }; if (r[id]) delete r[id]; else r[id] = true; S.days[sel] = { ...cur, r }; commit(); }
@@ -384,13 +391,21 @@ $('sheet').addEventListener('submit', async e => {
   if (kind === 'tasks' && date !== sel) sel = date;
   closeOv('ov'); commit();
 });
+async function deleteTask(id) {
+  const src = S.tasks[id]; if (!src) return;
+  if (src.gcalId) { if (live()) { try { await gDel(src.gcalId); refresh(true); } catch (e) { toast('구글 캘린더 일정은 지우지 못했어요.'); } } else toast('구글 캘린더 일정은 캘린더에서 직접 지워 주세요.'); }
+  delete S.tasks[id]; commit();
+  const back = { ...src }; delete back.gcalId;
+  toast(`‘${src.title}’을 삭제했어요.`, () => { S.tasks[id] = back; commit(); });
+}
+function skipRoutine(id, d) {
+  const r = S.routines[id]; if (!r) return;
+  S.routines[id] = { ...r, skip: [...new Set([...(Array.isArray(r.skip) ? r.skip : []), d])] }; commit();
+  toast(`‘${r.title}’을 이 날만 지웠어요. 다른 날 반복은 그대로예요.`, () => { S.routines[id] = r; commit(); });
+}
 $('fDel').onclick = async () => {
   const o = edit; if (!o) return; const src = srcOf(o); if (!src) return;
-  if (o.kind === 'task') {
-    if (src.gcalId) { if (live()) { try { await gDel(src.gcalId); refresh(true); } catch (e) { toast('구글 캘린더 일정은 지우지 못했어요.'); } } else toast('구글 캘린더 일정은 연결 후 캘린더에서 지워 주세요.'); }
-    delete S.tasks[o.id]; closeOv('ov'); commit();
-    const back = { ...src }; delete back.gcalId;
-    toast('삭제했어요.', () => { S.tasks[o.id] = back; commit(); });
+  if (o.kind === 'task') { closeOv('ov'); deleteTask(o.id);
   } else {
     const end = add(sel, -1), before = { ...src };
     if (src.start && end < src.start) {
