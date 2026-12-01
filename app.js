@@ -12,6 +12,7 @@ const WD = ['일','월','화','수','목','금','토'];
 const BY = ['SU','MO','TU','WE','TH','FR','SA'];
 const SV = {
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  done:'<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="rgb(0 0 0 / .28)" stroke-width="5"/><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
@@ -65,7 +66,8 @@ function stats(d) {
 /* ================= 화면 상태 ================= */
 let TODAY = ds(new Date());
 let sel = TODAY;
-let mode = matchMedia('(min-width:920px)').matches ? 'month' : 'week';
+const WIDE = matchMedia('(min-width:920px)');
+let mode = WIDE.matches ? 'month' : 'week';
 let edit = null, cedit = null, undo = null, importData = null;
 
 function rangeDates() {
@@ -192,17 +194,50 @@ function eventsOn(d) { const ids = linkedIds(); return (evBy.get(d) || []).filte
 
 /* ================= 그리기 ================= */
 const C = 2 * Math.PI * 16;
+function catColor(id) { const c = S.cats.find(x => x.id === id); return c ? c.color : '#85857f'; }
+function dayItems(d) {
+  return [...routinesOn(d).map(r => ({ cat: r.cat, done: rDone(r.id, d) })), ...tasksOn(d).map(t => ({ cat: t.cat, done: !!t.done }))];
+}
+/* 완료한 항목을 카테고리 순서대로 색별로 묶어요: [{color, n}] */
+function doneGroups(items) {
+  const order = new Map(S.cats.map((c, i) => [c.id, i])), m = new Map();
+  for (const x of items) if (x.done) { const k = order.has(x.cat) ? x.cat : '_'; m.set(k, (m.get(k) || 0) + 1); }
+  return [...m.entries()].sort((a, b) => (order.get(a[0]) ?? 999) - (order.get(b[0]) ?? 999)).map(([k, n]) => ({ color: cv(k === '_' ? '#85857f' : catColor(k)), n }));
+}
+function pt(a) { return (20 + 18 * Math.cos(a)).toFixed(3) + ' ' + (20 + 18 * Math.sin(a)).toFixed(3); }
+function ringSvg(items) {
+  const total = items.length, done = items.filter(x => x.done).length, groups = doneGroups(items);
+  let inner = '<circle cx="20" cy="20" r="16" class="trk"/>';
+  if (total && done === total) {
+    if (groups.length === 1) inner = `<circle cx="20" cy="20" r="18" fill="${groups[0].color}"/>`;
+    else {
+      let a = -Math.PI / 2; inner = '';
+      for (const g of groups) {
+        const b = a + 2 * Math.PI * g.n / total, large = b - a > Math.PI ? 1 : 0;
+        inner += `<path d="M20 20 L${pt(a)} A18 18 0 ${large} 1 ${pt(b)} Z" fill="${g.color}"/>`; a = b;
+      }
+    }
+  } else if (done) {
+    let off = 0;
+    for (const g of groups) {
+      const len = C * g.n / total;
+      inner += `<circle cx="20" cy="20" r="16" class="pg" stroke="${g.color}" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 20 20)"/>`;
+      off += len;
+    }
+  }
+  return inner;
+}
 function cell(d, curM) {
-  const { total, done } = stats(d), left = total - done, full = total > 0 && !left, w = pd(d).getDay();
+  const items = dayItems(d), total = items.length, done = items.filter(x => x.done).length, left = total - done, full = total > 0 && !left, w = pd(d).getDay();
   const evs = evBy.get(d) || [], hol = evs.some(e => e.holiday), dot = eventsOn(d).some(e => !e.holiday);
   const cls = ['day', d === sel ? 'sel' : '', d === TODAY ? 'today' : '', w === 6 ? 'sat' : '', (w === 0 || hol) ? 'sun' : '', curM != null && pd(d).getMonth() !== curM ? 'out' : ''].join(' ');
-  const pg = done && !full ? `<circle cx="20" cy="20" r="16" class="pg" stroke-dasharray="${(C * done / total).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 20 20)"/>` : '';
-  return `<button type="button" class="${cls}" data-d="${d}" aria-label="${pd(d).getMonth() + 1}월 ${pd(d).getDate()}일, ${total}개 중 ${done}개 완료">${mode === 'week' ? `<span class="wd">${WD[w]}</span>` : ''}<span class="ring${full ? ' full' : ''}"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="trk"/>${pg}</svg><i>${full ? SV.check : (left || '')}</i></span><span class="num">${pd(d).getDate()}</span>${dot ? '<span class="dot"></span>' : ''}</button>`;
+  return `<button type="button" class="${cls}" data-d="${d}" aria-label="${pd(d).getMonth() + 1}월 ${pd(d).getDate()}일, ${total}개 중 ${done}개 완료">${mode === 'week' ? `<span class="wd">${WD[w]}</span>` : ''}<span class="ring${full ? ' full' : ''}"><svg viewBox="0 0 40 40">${ringSvg(items)}</svg><i>${full ? SV.done : (left || '')}</i></span><span class="num">${pd(d).getDate()}</span>${dot ? '<span class="dot"></span>' : ''}</button>`;
 }
 function renderCal() {
   const el = $('cal'); el.className = 'cal ' + mode;
   const curM = mode === 'month' ? pd(sel).getMonth() : null;
-  el.innerHTML = (mode === 'month' ? ['월','화','수','목','금','토','일'].map((x, i) => `<div class="wh" style="${i === 5 ? 'color:var(--blue)' : i === 6 ? 'color:var(--red)' : ''}">${x}</div>`).join('') : '') + rangeDates().map(d => cell(d, curM)).join('');
+  const dates = rangeDates(); el.style.setProperty('--rows', Math.ceil(dates.length / 7));
+  el.innerHTML = (mode === 'month' ? ['월','화','수','목','금','토','일'].map((x, i) => `<div class="wh" style="${i === 5 ? 'color:var(--blue)' : i === 6 ? 'color:var(--red)' : ''}">${x}</div>`).join('') : '') + dates.map(d => cell(d, curM)).join('');
   $('range').textContent = rangeLabel();
   $('modeBtn').textContent = mode === 'week' ? '주' : '월';
 }
@@ -228,18 +263,15 @@ function gSection() {
 function renderList() {
   const d = pd(sel), { total, done } = stats(sel);
   const t = tasksOn(sel), r = routinesOn(sel), known = new Set(S.cats.map(c => c.id));
-  let h = `<div class="dhead"><h2>${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일${sel === TODAY ? ' · 오늘' : ''}</h2><span>${total ? `${total}개 중 ${done}개 완료` : '할 일 없음'}</span></div><div class="bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>`;
+  let h = `<div class="dhead"><h2>${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</h2><span>${total ? `${total}개 중 ${done}개 완료` : '할 일 없음'}</span></div><div class="bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>`;
   h += gSection();
-  if (!S.cats.length) {
-    h += `<div class="welcome"><b>카테고리부터 만들어 볼까요?</b><p>공부, 운동, 약속처럼 나만의 카테고리를 만들고 색을 골라요. 할 일은 카테고리 안에 추가돼요.</p><button type="button" class="btn pri" data-newcat="1">+ 첫 카테고리 만들기</button></div>`;
-  }
   for (const c of S.cats) {
     const its = [...r.filter(x => x.cat === c.id).map(x => item(x, 'r', c.color)), ...t.filter(x => x.cat === c.id).map(x => item(x, 't', c.color))];
     h += `<section class="grp"><div class="pill" style="--c:${cv(c.color)}"><button type="button" class="pname" data-cedit="${esc(c.id)}" title="카테고리 수정">${esc(c.name)}</button><button type="button" class="plus" data-add="${esc(c.id)}" aria-label="${esc(c.name)}에 할 일 추가">${SV.plus}</button></div>${its.join('')}</section>`;
   }
   const orphan = [...r.filter(x => !known.has(x.cat)).map(x => item(x, 'r', '#85857f')), ...t.filter(x => !known.has(x.cat)).map(x => item(x, 't', '#85857f'))];
   if (orphan.length) h += `<section class="grp"><div class="pill" style="--c:var(--mut)"><span class="pname">기타</span></div>${orphan.join('')}</section>`;
-  if (S.cats.length) h += `<button type="button" class="newcat" data-newcat="1">+ 새 카테고리</button>`;
+  h += `<button type="button" class="newcat" data-newcat="1">+ 카테고리 만들기</button>`;
   $('list').innerHTML = h;
 }
 function render() { renderCal(); renderList(); }
@@ -431,7 +463,7 @@ function drawMenu() {
   $('gStat').textContent = live() ? '연결됨. 일정은 5분마다 새로 불러와요.' : gState === 'err' ? gMsg : '연결되어 있지 않아요.';
   $('gBtn').textContent = live() ? '연결 해제' : '연결하기';
 }
-$('menuBtn').onclick = () => { drawMenu(); $('impMsg').textContent = ''; $('impOk').hidden = true; importData = null; $('mov').hidden = false; };
+$('menuBtn').onclick = () => { drawMenu(); drawFonts(); $('impMsg').textContent = ''; $('impOk').hidden = true; importData = null; $('mov').hidden = false; };
 $('mClose').onclick = () => closeOv('mov');
 $('gBtn').onclick = () => { if (live()) disconnect(); else connect(); drawMenu(); };
 $('expBtn').onclick = () => {
@@ -460,7 +492,41 @@ function toast(msg, fn) {
 }
 $('tUndo').onclick = () => { const f = undo; undo = null; $('toast').hidden = true; if (f) f(); };
 
+/* ================= 글씨체 ================= */
+const FONTS = [
+  { id: 'nanum', name: '나눔고딕', desc: '익숙한 둥근 고딕', family: '"Nanum Gothic"', g: 'Nanum+Gothic:wght@400;700;800' },
+  { id: 'pretendard', name: 'Pretendard', desc: '깔끔한 고딕', family: '"Pretendard Variable", Pretendard', css: 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css' },
+  { id: 'noto', name: 'Noto Sans KR', desc: '반듯하고 무난한 고딕', family: '"Noto Sans KR"', g: 'Noto+Sans+KR:wght@400;500;700' },
+  { id: 'plex', name: 'IBM Plex Sans KR', desc: '살짝 단단한 느낌', family: '"IBM Plex Sans KR"', g: 'IBM+Plex+Sans+KR:wght@400;500;600;700' },
+  { id: 'gowun', name: '고운돋움', desc: '부드럽고 다정한 느낌', family: '"Gowun Dodum"', g: 'Gowun+Dodum' },
+  { id: 'jua', name: '주아', desc: '동글동글 귀여운 느낌', family: '"Jua"', g: 'Jua' },
+  { id: 'gaegu', name: '개구', desc: '손글씨 다이어리 느낌', family: '"Gaegu"', g: 'Gaegu:wght@400;700' },
+  { id: 'batang', name: '고운바탕', desc: '단정한 명조체', family: '"Gowun Batang"', g: 'Gowun+Batang:wght@400;700' }
+];
+const loadedFonts = new Set();
+function loadFont(f) {
+  if (loadedFonts.has(f.id)) return; loadedFonts.add(f.id);
+  const l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = f.css || `https://fonts.googleapis.com/css2?family=${f.g}&display=swap`;
+  document.head.appendChild(l);
+}
+function applyFont(id, save) {
+  const f = FONTS.find(x => x.id === id) || FONTS.find(x => x.id === 'nanum');
+  loadFont(f);
+  document.documentElement.style.setProperty('--font', f.family + ', system-ui, -apple-system, sans-serif');
+  if (save) try { localStorage.setItem('planner-font-v2', f.id); } catch (e) {}
+  for (const b of $('fontList').querySelectorAll('[data-font]')) b.setAttribute('aria-pressed', b.dataset.font === f.id);
+}
+function drawFonts() {
+  FONTS.forEach(loadFont);
+  let cur = 'nanum'; try { cur = localStorage.getItem('planner-font-v2') || cur; } catch (e) {}
+  $('fontList').innerHTML = FONTS.map(f => `<button type="button" class="fbtn" data-font="${f.id}" aria-pressed="${f.id === cur}" style="font-family:${f.family.replace(/"/g, "'")},sans-serif"><b>${f.name}</b><span>오늘 할 일 · 12월 1일</span><small>${f.desc}</small></button>`).join('');
+}
+$('fontList').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if (b) applyFont(b.dataset.font, true); });
+
 /* ================= 시작 ================= */
+(() => { let cur = 'nanum'; try { cur = localStorage.getItem('planner-font-v2') || cur; } catch (e) {} applyFont(cur); })();
+WIDE.addEventListener('change', () => { mode = WIDE.matches ? 'month' : 'week'; render(); refresh(false); });
 load();
 render();
 loadGIS();

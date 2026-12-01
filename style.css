@@ -9,7 +9,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font,system-ui,-apple-system,sans-serif);overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{outline:2px solid var(--blue);outline-offset:2px;border-radius:10px}
@@ -27,11 +27,9 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 .ring{position:relative;width:40px;height:40px}
 .ring svg{position:absolute;inset:0;width:100%;height:100%}
 .trk{fill:none;stroke:var(--line);stroke-width:4}
-.pg{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .35s ease}
+.pg{fill:none;stroke-width:4;stroke-linecap:butt;transition:stroke-dasharray .35s ease}
 .ring i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}
-.ring.full .trk{fill:var(--ink);stroke:var(--ink)}
-.ring.full i{color:var(--bg)}
-.ring i svg{width:16px;height:16px;position:static}
+.ring i svg{width:52%;height:52%;position:static}
 .num{font-size:17px;font-weight:700;width:32px;height:32px;display:grid;place-items:center;border-radius:50%}
 .sel .num{background:var(--ink);color:var(--bg)!important}
 .today:not(.sel) .num{box-shadow:inset 0 0 0 2px var(--ink)}
@@ -73,9 +71,6 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 .gline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px}
 .gline .empty{padding:0;flex:1}
 .newcat{width:100%;min-height:52px;border:2px dashed var(--line);border-radius:16px;color:var(--mut);font-weight:700;font-size:16px;margin-top:4px}
-.welcome{border-radius:20px;background:var(--soft);padding:22px 20px;margin-bottom:14px}
-.welcome b{display:block;font-size:19px;margin-bottom:4px}
-.welcome p{margin:0 0 14px;color:var(--mut);font-size:15px}
 .ov{position:fixed;inset:0;background:rgb(0 0 0 / .38);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .ov[hidden]{display:none}
 .sheet{width:100%;max-width:560px;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
@@ -113,14 +108,38 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 .swc input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .demo{pointer-events:none}
 .set{padding:14px 0;border-top:1px solid var(--line)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.fbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:14px;background:var(--soft);border:2px solid transparent;text-align:left}
+.fbtn[aria-pressed=true]{border-color:var(--ink);background:var(--bg)}
+.fbtn b{font-size:15px}
+.fbtn span{font-size:18px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fbtn small{font-size:13px;color:var(--mut);font-family:var(--font,system-ui)}
 .set b{font-size:16px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;display:flex;gap:14px;align-items:center;z-index:30;width:max-content;max-width:calc(100% - 32px)}
 .toast[hidden]{display:none}
 .toast button{color:var(--bg);text-decoration:underline;font-weight:700;flex:none}
 @media(min-width:920px){
-.app{max-width:1120px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:56px;padding-top:36px}
-.side{position:sticky;top:24px;align-self:start}
+:root{--panel:light-dark(#f7f7f4,#181817)}
+html,body{height:100%}
+body{overflow:hidden}
+.app{max-width:none;height:100%;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(400px,1fr)}
+.side{display:flex;flex-direction:column;height:100%;padding:clamp(20px,3.2vh,36px) clamp(24px,3vw,48px) clamp(16px,2.4vh,28px)}
+.nav{margin-bottom:clamp(8px,1.6vh,18px)}
+.range{font-size:clamp(24px,2.1vw,32px)}
+#modeBtn{display:none}
+.cal.month{flex:1;margin:0;row-gap:4px;column-gap:4px;grid-template-rows:auto repeat(var(--rows,5),minmax(0,1fr))}
+.month .wh{font-size:14px;padding-bottom:6px}
+.month .day{justify-content:center;gap:clamp(4px,.8vh,10px);padding:4px 0;border-radius:18px;transition:background .15s}
+.month .day:hover{background:var(--soft)}
+.month .ring{width:clamp(36px,7.6vh,76px);height:clamp(36px,7.6vh,76px)}
+.month .ring i{font-size:clamp(12px,1.5vh,16px)}
+.month .num{font-size:clamp(14px,1.8vh,18px);width:clamp(26px,3.6vh,36px);height:clamp(26px,3.6vh,36px)}
+.month .dot{top:8px;right:12px}
+#list{height:100%;overflow:auto;padding:clamp(24px,3.6vh,40px) clamp(24px,2.6vw,44px) 48px;background:var(--panel);border-left:1px solid var(--line)}
+.dhead h2{font-size:clamp(24px,2vw,30px)}
+.ttl{font-size:19px}
 .ov{align-items:center}
-.sheet{border-radius:22px}
+.sheet{border-radius:22px;max-width:620px}
+#mov .sheet{max-width:760px}
 }
 @media(prefers-reduced-motion:reduce){.pg,.bar i,.chk{transition:none}}
